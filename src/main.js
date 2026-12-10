@@ -1206,7 +1206,7 @@ function init() {
   }
 
   const btnMenuPlay = document.getElementById('btn-menu-play');
-  if (btnMenuPlay) btnMenuPlay.addEventListener('click', () => showMenuView('modes'));
+  if (btnMenuPlay) btnMenuPlay.addEventListener('click', () => showMenuView('char_select'));
 
   const btnMenuControls = document.getElementById('btn-menu-controls');
   if (btnMenuControls) btnMenuControls.addEventListener('click', () => showMenuView('controls'));
@@ -1218,15 +1218,7 @@ function init() {
   if (btnControlsBack) btnControlsBack.addEventListener('click', () => showMenuView('root'));
 
   const btnCharSelectBack = document.getElementById('btn-char-select-back');
-  if (btnCharSelectBack) btnCharSelectBack.addEventListener('click', () => showMenuView('modes'));
-
-  const btnStartStory = document.getElementById('btn-start-story');
-  if (btnStartStory) btnStartStory.addEventListener('click', () => startWinterSurvive(scene, 'story'));
-
-  const cardModeStory = document.getElementById('card-mode-story');
-  if (cardModeStory) cardModeStory.addEventListener('click', (e) => {
-    if (e.target !== btnStartStory) startWinterSurvive(scene, 'story');
-  });
+  if (btnCharSelectBack) btnCharSelectBack.addEventListener('click', () => showMenuView('root'));
 
   // Endless Mode opens Survival Character Selection
   const btnStartEndless = document.getElementById('btn-start-endless');
