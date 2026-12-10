@@ -367,12 +367,52 @@ export function initWorld(scene, textures) {
   }
   groundGeo.computeVertexNormals();
 
-  if (beachSandTex) {
-    beachSandTex.repeat.set(130, 130);
+  // Procedural Brown Dirt Ground with Natural Snow Patches
+  const dirtSnowCanvas = document.createElement('canvas');
+  dirtSnowCanvas.width = 512;
+  dirtSnowCanvas.height = 512;
+  const dsCtx = dirtSnowCanvas.getContext('2d');
+  dsCtx.fillStyle = '#5a3d28';
+  dsCtx.fillRect(0, 0, 512, 512);
+  // Earthy brown soil variation & pebbles
+  for (let i = 0; i < 4200; i++) {
+    const dx = (i * 73) % 512;
+    const dy = (i * 137) % 512;
+    const sz = 2 + (i % 5);
+    dsCtx.fillStyle = i % 3 === 0 ? '#4a311f' : (i % 3 === 1 ? '#6b4a33' : '#3d2819');
+    dsCtx.fillRect(dx, dy, sz, sz);
   }
+  // Organic patchy snow drifts on top of brown earth
+  const snowBlobs = [
+    [90, 85, 58], [260, 120, 74], [410, 70, 48],
+    [150, 260, 68], [340, 240, 82], [450, 310, 52],
+    [70, 400, 64], [240, 420, 70], [400, 440, 56]
+  ];
+  snowBlobs.forEach(([sx, sy, sr], idx) => {
+    const grad = dsCtx.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr);
+    grad.addColorStop(0, 'rgba(235, 243, 250, 0.92)');
+    grad.addColorStop(0.65, 'rgba(212, 226, 238, 0.72)');
+    grad.addColorStop(1, 'rgba(212, 226, 238, 0.0)');
+    dsCtx.fillStyle = grad;
+    dsCtx.beginPath();
+    dsCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+    dsCtx.fill();
+    // Speckled snow edges
+    dsCtx.fillStyle = 'rgba(232, 240, 248, 0.65)';
+    for (let k = 0; k < 28; k++) {
+      const ang = (k / 28) * Math.PI * 2 + idx;
+      const dist = sr * (0.68 + ((k * 17) % 10) * 0.04);
+      dsCtx.fillRect(sx + Math.cos(ang) * dist, sy + Math.sin(ang) * dist, 5, 5);
+    }
+  });
+  const dirtSnowTex = new THREE.CanvasTexture(dirtSnowCanvas);
+  dirtSnowTex.wrapS = THREE.RepeatWrapping;
+  dirtSnowTex.wrapT = THREE.RepeatWrapping;
+  dirtSnowTex.repeat.set(46, 46);
+  dirtSnowTex.magFilter = THREE.NearestFilter;
+
   const groundMat = new THREE.MeshLambertMaterial({
-    map: beachSandTex || snowTex,
-    color: 0x6b5644, // Flat dirt / earth ground
+    map: dirtSnowTex,
     bumpMap: grimeBumpTex || null,
     bumpScale: 0.06,
     flatShading: true
@@ -380,6 +420,19 @@ export function initWorld(scene, textures) {
   const groundMesh = new THREE.Mesh(groundGeo, groundMat);
   groundMesh.receiveShadow = true;
   scene.add(groundMesh);
+
+  // Subtle flat snowdrift patches scattered across the brown earth
+  const snowPatchMat = new THREE.MeshLambertMaterial({ color: 0xdce6f0, flatShading: true });
+  for (let i = 0; i < 42; i++) {
+    const px = -95 + ((i * 47) % 190);
+    const pz = -95 + ((i * 61) % 190);
+    const rad = 2.4 + (i % 4) * 1.4;
+    const patch = new THREE.Mesh(new THREE.CircleGeometry(rad, 9), snowPatchMat);
+    patch.rotation.x = -Math.PI / 2;
+    patch.position.set(px, 0.015, pz);
+    patch.receiveShadow = true;
+    scene.add(patch);
+  }
 
   // Materials (Crisp Low-Poly PS1/PS2 Faceted Shading + Tactile Grime Bump)
   const houseWallMat = new THREE.MeshLambertMaterial({ map: houseWallTex, bumpMap: grimeBumpTex || null, bumpScale: 0.05, color: 0xe2e8ec, flatShading: true });
@@ -3055,16 +3108,10 @@ export function initWorld(scene, textures) {
     scene.add(root);
   }
 
-  // Pure Dense Snow Forest (No road, no vehicles, only deep snow wilderness)
-  buildDenseSnowForest();
-
-  // Construct Mountain Highway, Blackwood Moors Stone Tunnel & "WELCOME TO COLDBROOK" Archway
-  buildMountainRoadTunnelAndWelcomeArch(scene, textures);
+  // Flat brown dirt terrain with snow patches (no trees, no asphalt road, no vehicles, no sea, no waterfall)
 
   // World Boundary Chainlink Security Perimeter Fence
   buildChainlinkBoundaryFence(scene, chainlinkTex);
-
-  // Flat dirt/earth terrain only (ocean, beach, river, and waterfall disabled)
 
   // Construct Ancient Misty Christian Cemetery (Kuburan Kristen Berlumut & Salib Kuno)
   buildChristianCemetery(scene, textures);
