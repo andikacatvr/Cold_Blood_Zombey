@@ -4,6 +4,7 @@
    ========================================================================= */
 
 import { gameSettings, saveSettings } from '../config/settings.js';
+import { playerFlashlight } from '../graphics/engine.js';
 import { Sfx } from '../audio/sfx.js';
 import {
   weaponHolder,
