@@ -106,6 +106,7 @@ export function getUpperRiverWaterY(z) {
  * Smoothly flattens around buildings and spawn point to keep architecture level.
  */
 export function getTerrainHeight(x, z) {
+  // Open-City Manhattan: Walkable TKTS Red Stairs/Deck + Multi-Level 42nd St Subway & Train
   // Open-City Manhattan: Walkable TKTS Red Stairs/Deck + Inter-City Subway + Suspension Bridge + Sidewalk Gravity
   if (window.__ENDLESS_ACTIVE) {
     // 1. TKTS Red Stairs & Observation Deck (x: [-5.5, 5.5], z: [-24.2, -39.6])
@@ -115,6 +116,7 @@ export function getTerrainHeight(x, z) {
     if (Math.abs(x) <= 5.5 && z < -32.6 && z >= -39.6) {
       return 3.36;
     }
+    // 2. Underground 42nd St Subway Stairwell (x: [-23.5, -18.5], z: [-10.0, -22.5]) & Concourse
 
     // 2. Walkable Brooklyn / Harbor Suspension Bridge (x: [27.0, 37.0], z: [140.0, 222.0])
     if (x >= 27.0 && x <= 37.0 && z >= 140.0 && z <= 222.0) {
@@ -164,136 +166,8 @@ export function getTerrainHeight(x, z) {
     return 0.0;
   }
 
-  // Multi-frequency natural forest ground rolling waves
-  const h1 = Math.sin(x * 0.052) * Math.cos(z * 0.048) * 2.5;
-  const h2 = Math.sin(x * 0.105 + 1.2) * Math.cos(z * 0.092 - 0.7) * 1.35;
-  const h3 = Math.cos(x * 0.028 - z * 0.034) * 1.55;
-  let raw = h1 + h2 + h3; // Base undulating waves
-
-  // 0. Coastal Sand Dunes, Beach & Ocean Bay Transition (z >= 75.0)
-  if (z >= 75.0) {
-    const coastP = Math.min(1.0, (z - 75.0) / 40.0);
-    // Smooth transition from forest knolls into coastal sand dunes & beach flats
-    const duneWaves = Math.sin(x * 0.062) * 0.55 + Math.cos(z * 0.078) * 0.35;
-    const targetBeachY = -1.35 + duneWaves - (coastP * 0.95);
-    raw = THREE.MathUtils.lerp(raw, targetBeachY, coastP);
-
-    // Submerged coastal seabed descending smoothly into the ocean (z > 126.0)
-    if (z > 126.0) {
-      const seabedDepth = Math.min(4.8, (z - 126.0) * 0.24);
-      raw = Math.min(raw, -2.55 - seabedDepth);
-    }
-  }
-
-  // 1. Mountain Waterfall Cliff Ridge in the North-East (x around 42)
-  if (z <= -55.0 && Math.abs(x - 42.0) < 36.0) {
-    const cliffDist = Math.max(0, -55.0 - z);
-    // Steep majestic mountain cliff reaching full height of ~8.8m by z = -58.0
-    const cliffElev = Math.min(8.8, cliffDist * 2.95);
-    raw += cliffElev;
-
-    // 1b. Carve Upper Mountain Stream Ravine for z <= -58.0
-    if (z <= -58.0) {
-      const topX = getUpperRiverCenterX(z);
-      const distToTopStream = Math.abs(x - topX);
-      const topWaterY = getUpperRiverWaterY(z);
-
-      const topChannelR = 5.6; // Submerged stream channel width (~11.2m)
-      const topBankR = 8.8;    // Snowy stream bank rise
-      const topValleyR = 17.0; // Outer alpine valley
-
-      if (distToTopStream < topChannelR) {
-        // Submerged mountain stream bed: dips 0.40m to 0.55m below upper water surface
-        const u = distToTopStream / topChannelR;
-        const bedDepth = (1.0 - u * u) * 0.48 + 0.12;
-        raw = topWaterY - bedDepth;
-      } else if (distToTopStream < topBankR) {
-        // Elevated snowy stream banks bordering the upper torrent
-        const tb = (distToTopStream - topChannelR) / (topBankR - topChannelR);
-        const sb = tb * tb * (3 - 2 * tb);
-        const bankTargetY = topWaterY + 0.16 + sb * 0.75;
-        raw = THREE.MathUtils.lerp(bankTargetY, raw, 0.18);
-      } else if (distToTopStream < topValleyR) {
-        const tv = (distToTopStream - topBankR) / (topValleyR - topBankR);
-        const sv = tv * tv * (3 - 2 * tv);
-        const bankTopY = topWaterY + 0.91;
-        raw = THREE.MathUtils.lerp(bankTopY, raw, sv);
-      }
-    }
-  }
-
-  // 2. Winding Alpine River Valley & Riverbed Channel (from waterfall plunge pool z=-58.0 to beach estuary z=126.0)
-  if (z > -59.0 && z <= 126.0) {
-    const rX = getRiverCenterX(z);
-    const distToRiver = Math.abs(x - rX);
-    const waterY = getRiverWaterY(z);
-
-    // River widens as it approaches the beach estuary
-    const widenFactor = (z > 78.0) ? (1.0 + (z - 78.0) * 0.024) : 1.0;
-    const channelR = 5.2 * widenFactor; // Submerged riverbed boundary
-    const bankR = 8.5 * widenFactor;    // Shoreline ridge
-    const valleyR = 16.0 * widenFactor; // Outer valley blend corridor
-
-    if (distToRiver < channelR) {
-      // Submerged U-shaped riverbed:
-      // Depth dips up to 1.15m below the water surface in the center
-      const u = distToRiver / channelR;
-      const bedDepth = (1.0 - u * u) * 1.15 + 0.06;
-      raw = waterY - bedDepth;
-    } else if (distToRiver < bankR) {
-      // Gentle snowy riverbank rising safely above the water surface
-      const tb = (distToRiver - channelR) / (bankR - channelR);
-      const sb = tb * tb * (3 - 2 * tb); // Smoothstep
-      const bankTargetY = waterY + 0.06 + sb * 0.55;
-      raw = THREE.MathUtils.lerp(bankTargetY, raw, 0.12);
-    } else if (distToRiver < valleyR) {
-      // Smooth gradual slope from river valley up to natural forest knolls
-      const tv = (distToRiver - bankR) / (valleyR - bankR);
-      const sv = tv * tv * (3 - 2 * tv);
-      const bankTopY = waterY + 0.61;
-      raw = THREE.MathUtils.lerp(bankTopY, raw, sv);
-    }
-  }
-
-  // Smooth flattening around buildings & player spawn clearing
-  const flatZones = [
-    { x: -13, z: -6, innerR: 12.0, outerR: 19.0 }, // Sanctuary Farmhouse & Porch
-    { x: 18, z: 6, innerR: 7.2, outerR: 13.5 },    // Village Cabin
-    { x: 22, z: -20, innerR: 7.2, outerR: 13.5 },  // Village Stone House
-    { x: -22, z: 22, innerR: 7.2, outerR: 13.5 },  // Village Cabin 2
-    { x: 16, z: 28, innerR: 6.8, outerR: 12.5 },   // Village Shack
-    { x: 0, z: 14, innerR: 5.5, outerR: 9.5 }      // Player spawn clearing
-  ];
-
-  let blend = 1.0;
-  for (let i = 0; i < flatZones.length; i++) {
-    const zf = flatZones[i];
-    const d = Math.hypot(x - zf.x, z - zf.z);
-    if (d < zf.outerR) {
-      if (d <= zf.innerR) {
-        blend = 0.0;
-        break;
-      } else {
-        const factor = (d - zf.innerR) / (zf.outerR - zf.innerR);
-        const smoothFactor = factor * factor * (3 - 2 * factor); // Cubic smoothstep
-        blend = Math.min(blend, smoothFactor);
-      }
-    }
-  }
-
-  // Highway Flat Roadway Corridor (x around 0, z from -230.0 to 32.0)
-  if (Math.abs(x) < 5.8 && z >= -230.0 && z <= 32.0) {
-    const roadDist = Math.abs(x);
-    if (roadDist < 3.8) {
-      raw = 0.05;
-      blend = 1.0;
-    } else {
-      const f = (roadDist - 3.8) / (5.8 - 3.8);
-      raw = THREE.MathUtils.lerp(0.05, raw, f * f);
-    }
-  }
-
-  return raw * blend;
+  // Story Mode: Flat dirt/earth terrain (no ocean, no waterfall, no hills)
+  return 0.0;
 }
 
 export const colliders = [];
@@ -493,11 +367,12 @@ export function initWorld(scene, textures) {
   }
   groundGeo.computeVertexNormals();
 
-  if (snowTex) {
-    snowTex.repeat.set(130, 130);
+  if (beachSandTex) {
+    beachSandTex.repeat.set(130, 130);
   }
   const groundMat = new THREE.MeshLambertMaterial({
-    map: snowTex,
+    map: beachSandTex || snowTex,
+    color: 0x6b5644, // Flat dirt / earth ground
     bumpMap: grimeBumpTex || null,
     bumpScale: 0.06,
     flatShading: true
@@ -3189,11 +3064,7 @@ export function initWorld(scene, textures) {
   // World Boundary Chainlink Security Perimeter Fence
   buildChainlinkBoundaryFence(scene, chainlinkTex);
 
-  // Construct Winding River, Mountain Waterfall & Wooden Bridge
-  buildRiverAndWaterfall(scene, textures);
-
-  // Construct Coastal Beach, Sand Dunes, Ocean Bay & Fishing Pier
-  buildBeachAndCoastline(scene, textures);
+  // Flat dirt/earth terrain only (ocean, beach, river, and waterfall disabled)
 
   // Construct Ancient Misty Christian Cemetery (Kuburan Kristen Berlumut & Salib Kuno)
   buildChristianCemetery(scene, textures);
