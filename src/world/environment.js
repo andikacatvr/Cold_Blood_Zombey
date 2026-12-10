@@ -156,9 +156,9 @@ export function getTerrainHeight(x, z) {
 
     // 4. Raised Sidewalks Gravity (y = 0.14m on sidewalk blocks outside streets & crosswalks)
     const onSidewalkX = (x >= 14.0 && x <= 42.0) || (x <= -14.0 && x >= -42.0) ||
-                        (x >= 70.0 && x <= 98.0) || (x <= -70.0 && x >= -98.0);
+      (x >= 70.0 && x <= 98.0) || (x <= -70.0 && x >= -98.0);
     const onSidewalkZ = (z >= -72.0 && z <= -48.0) || (z >= -24.0 && z <= 0.0) ||
-                        (z >= 24.0 && z <= 48.0) || (z >= 72.0 && z <= 96.0);
+      (z >= 24.0 && z <= 48.0) || (z >= 72.0 && z <= 96.0);
     if (onSidewalkX && onSidewalkZ) {
       return 0.14;
     }
@@ -1112,7 +1112,7 @@ export function initWorld(scene, textures) {
   }
 
   // 5. Fallen Timber Logs in the Snow
-  function makeForestRock(x, z, sc = 1.0) {}
+  function makeForestRock(x, z, sc = 1.0) { }
 
   function makeFallenLog(x, z, rotY, len = 4.2) {
     const logGroup = new THREE.Group();
@@ -3113,8 +3113,7 @@ export function initWorld(scene, textures) {
   // World Boundary Chainlink Security Perimeter Fence
   buildChainlinkBoundaryFence(scene, chainlinkTex);
 
-  // Construct Ancient Misty Christian Cemetery (Kuburan Kristen Berlumut & Salib Kuno)
-  buildChristianCemetery(scene, textures);
+  // Cemetery removed per user request (clean flat brown dirt + snow ground)
 
   // Houses removed per user request (open flat brown dirt + snow ground)
 

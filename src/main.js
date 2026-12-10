@@ -1135,7 +1135,7 @@ function init() {
   initPlayer(camera, scene);
   initQuestSystem(Sfx);
   initDialogueSystem();
-  spawnVillageNPCs(scene, getTerrainHeight);
+  // Village NPCs removed per user request
   setupPlayerControls();
   initTouchControls();
   initBestiaryUI(state);
