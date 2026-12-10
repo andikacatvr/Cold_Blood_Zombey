@@ -3116,14 +3116,7 @@ export function initWorld(scene, textures) {
   // Construct Ancient Misty Christian Cemetery (Kuburan Kristen Berlumut & Salib Kuno)
   buildChristianCemetery(scene, textures);
 
-  // Construct Sanctuary White Farmhouse
-  buildWhiteFarmhouse(-13, -6);
-
-  // Construct Forest Cabins & Ruins
-  buildLockedVillageHouse('cabin', 18, 6, -0.3);
-  buildLockedVillageHouse('stone', 22, -20, 0.25);
-  buildLockedVillageHouse('cabin', -22, 22, 0.4);
-  buildLockedVillageHouse('shack', 16, 28, -0.2);
+  // Houses removed per user request (open flat brown dirt + snow ground)
 
   // Occult Shrines & Totems in Deep Trees
   makeOccultTotem(-22, 12);
